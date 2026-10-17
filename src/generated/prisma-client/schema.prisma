@@ -1,0 +1,173 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma-client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("customer")
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  categoryId          Int      @id @default(autoincrement())
+  categoryName        String
+  categoryDescription String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  products Product[]
+}
+
+model Collection {
+  collectionId          Int       @id @default(autoincrement())
+  collectionName        String
+  collectionDescription String?
+  isSpecial             String
+  validFrom             DateTime?
+  validTo               DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  products Product[]
+}
+
+model Color {
+  colorId          Int      @id @default(autoincrement())
+  colorName        String
+  colorDescription String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  skus SKU[]
+}
+
+model Size {
+  sizeId          Int      @id @default(autoincrement())
+  sizeName        String
+  sizeDescription String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  skus SKU[]
+}
+
+model Fabric {
+  fabricId          Int      @id @default(autoincrement())
+  fabricName        String
+  fabricDescription String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  products Product[]
+}
+
+model Design {
+  designId          Int      @id @default(autoincrement())
+  designName        String
+  designDescription String?
+  designerName      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  products Product[]
+}
+
+model Style {
+  styleId          Int      @id @default(autoincrement())
+  styleName        String
+  styleDescription String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  products Product[]
+}
+
+model Weave {
+  weaveId          Int      @id @default(autoincrement())
+  weaveName        String
+  weaveDescription String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  products Product[]
+}
+
+model Store {
+  storeId           Int      @id @default(autoincrement())
+  storeCode         String
+  storeCurrencyCode String
+  storeDescription  String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Product {
+  productId          Int     @id @default(autoincrement())
+  productName        String
+  productDescription String?
+  basePrice          Float
+
+  categoryId   Int
+  collectionId Int?
+  fabricId     Int
+  designId     Int
+  weaveId      Int
+  styleId      Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  category   Category    @relation(fields: [categoryId], references: [categoryId])
+  collection Collection? @relation(fields: [collectionId], references: [collectionId])
+  fabric     Fabric      @relation(fields: [fabricId], references: [fabricId])
+  design     Design      @relation(fields: [designId], references: [designId])
+  weave      Weave       @relation(fields: [weaveId], references: [weaveId])
+  style      Style       @relation(fields: [styleId], references: [styleId])
+
+  skus SKU[]
+}
+
+model SKU {
+  skuId     Int @id @default(autoincrement())
+  productId Int
+  colorId   Int
+  sizeId    Int
+
+  skuPrice        Float
+  discountPercent Float
+  reorderLevel    Int
+  leadTimeDays    Int
+  weightGrams     Float
+  skuStatus       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [productId])
+  color   Color   @relation(fields: [colorId], references: [colorId])
+  size    Size    @relation(fields: [sizeId], references: [sizeId])
+
+  @@unique([productId, colorId, sizeId])
+}
+
+model Order {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  total     Float
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+}

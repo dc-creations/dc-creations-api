@@ -1,0 +1,33 @@
+/api/products?search=saree
+/api/products?fabricId=1
+/api/products?colorId=2
+/api/products?sizeId=3
+/api/products?minPrice=1000&maxPrice=5000
+/api/products?sort=price_asc
+/api/products?page=1&limit=12
+
+
+
+npm init -y
+npm install express cors dotenv bcrypt jsonwebtoken multer
+npm install nodemon --save-dev
+
+
+// SQL
+CREATE DATABASE ecommerce_db;
+
+
+
+npm install prisma @prisma/client
+npx prisma init
+npx prisma migrate dev --name init          // This will create tables automatically
+
+npx prisma generate
+npx prisma migrate dev
+
+
+npx prisma migrate reset
+npx prisma studio
+
+
+npx prisma validate

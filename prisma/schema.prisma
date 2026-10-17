@@ -1,0 +1,641 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?  @unique
+  email     String?  @unique
+  password  String?
+  googleId  String?  @unique
+  role      String   @default("customer")
+  roleId    Int?
+  // Per-user kill switch for admin accounts. When true the user cannot
+  // log in even if their role is active. Always false for customer
+  // accounts (we don't expose disable for customers).
+  disabled  Boolean  @default(false)
+  resetToken           String?
+  resetTokenExpiresAt  DateTime?
+  createdAt DateTime @default(now())
+
+  orders    Order[]
+  carts     Cart[]
+  addresses Address[]
+  wishlists Wishlist[]
+  stockAlerts StockAlert[]
+  reviews   ProductReview[]
+  searchEvents SearchEvent[]
+  viewEvents   ProductViewEvent[]
+  inquiries    Inquiry[]
+  inquiryReplies InquiryReply[]
+  customizationRequests CustomizationRequest[]
+  customizationReplies  CustomizationReply[]
+  chatSessions          ChatSession[]
+  assignedChatSessions  ChatSession[] @relation("AssignedAdmin")
+  couponRedemptions     CouponRedemption[]
+  roleRef      AdminRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+}
+
+model PhoneOtp {
+  id        Int      @id @default(autoincrement())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([phone, expiresAt])
+}
+
+model Wishlist {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  skuId     Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sku  SKU  @relation(fields: [skuId], references: [skuId], onDelete: Cascade)
+
+  @@unique([userId, skuId])
+}
+
+model StockAlert {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  skuId      Int
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sku  SKU  @relation(fields: [skuId], references: [skuId], onDelete: Cascade)
+
+  @@unique([userId, skuId])
+}
+
+model Address {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  label        String?  // e.g. "Home", "Office"
+  line1        String
+  line2        String?
+  city         String
+  state        String
+  pincode      String
+  country      String   @default("India")
+  phone        String?
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  categoryId          Int      @id @default(autoincrement())
+  categoryName        String
+  categoryDescription String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  products Product[]
+}
+
+model Collection {
+  collectionId          Int      @id @default(autoincrement())
+  collectionName        String
+  collectionDescription String?
+  isSpecial             String
+  validFrom             DateTime?
+  validTo               DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  products Product[]
+}
+
+
+model Color {
+  colorId          Int      @id @default(autoincrement())
+  colorName        String
+  colorDescription String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  skus SKU[]
+  customizationRequests CustomizationRequest[]
+}
+
+model Size {
+  sizeId          Int      @id @default(autoincrement())
+  sizeName        String
+  sizeDescription String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  skus SKU[]
+}
+
+model Fabric {
+  fabricId          Int      @id @default(autoincrement())
+  fabricName        String
+  fabricDescription String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  products Product[]
+}
+
+model Design {
+  designId          Int      @id @default(autoincrement())
+  designName        String
+  designDescription String?
+  designerName      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  products Product[]
+}
+
+model Style {
+  styleId          Int      @id @default(autoincrement())
+  styleName        String
+  styleDescription String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  products Product[]
+}
+
+model Weave {
+  weaveId          Int      @id @default(autoincrement())
+  weaveName        String
+  weaveDescription String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  products Product[]
+}
+
+model Craft {
+  craftId          Int      @id @default(autoincrement())
+  craftName        String
+  craftDescription String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  products Product[]
+}
+
+model Store {
+  storeId           Int      @id @default(autoincrement())
+  storeCode         String
+  storeCurrencyCode String
+  storeDescription  String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Product {
+  productId          Int      @id @default(autoincrement())
+  productName        String
+  productDescription String?
+  basePrice          Float
+
+  categoryId Int
+  collectionId Int?
+  fabricId Int
+  weaveId  Int?
+  craftId Int?
+  designId Int?
+  styleId  Int?
+  isCustomizable Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [categoryId])
+  collection Collection? @relation(fields: [collectionId], references: [collectionId])
+  fabric Fabric @relation(fields: [fabricId], references: [fabricId])
+  weave  Weave?  @relation(fields: [weaveId], references: [weaveId])
+  craft  Craft?  @relation(fields: [craftId], references: [craftId])
+  design Design? @relation(fields: [designId], references: [designId])
+  style  Style?  @relation(fields: [styleId], references: [styleId])
+
+  skus    SKU[]
+  reviews ProductReview[]
+  searchEvents SearchEvent[]
+  viewEvents   ProductViewEvent[]
+  customizationRequests CustomizationRequest[]
+}
+
+model SKU {
+  skuId           Int     @id @default(autoincrement())
+  productId       Int
+  colorId         Int
+  sizeId          Int
+
+  @@unique([productId, colorId, sizeId])
+
+  skuPrice        Float
+  discountPercent Float
+  reorderLevel    Int
+  leadTimeDays    Int
+  weightGrams     Float
+  skuStatus       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product    Product    @relation(fields: [productId], references: [productId])
+  color      Color      @relation(fields: [colorId], references: [colorId])
+  size       Size       @relation(fields: [sizeId], references: [sizeId])
+
+  inventory   Inventory?
+  images      SKUImage[]
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+  wishlists   Wishlist[]
+  stockAlerts StockAlert[]
+  customizationRequests CustomizationRequest[]
+}
+
+
+model SKUImage {
+  imageId     Int      @id @default(autoincrement())
+  skuId       Int
+
+  imageUrl    String
+  imageAlt    String?
+
+  mobileUrl   String?
+  tabletUrl   String?
+  desktopUrl  String?
+
+  // "COLOR" = shared across every size of that color (stored once on any SKU of the color)
+  // "SIZE"  = only for this specific color + size combination (overrides / adds)
+  imageScope  String   @default("COLOR")
+
+  displayOrder Int @default(1)
+  createdAt    DateTime @default(now())
+
+  sku SKU @relation(fields: [skuId], references: [skuId])
+}
+
+
+model Inventory {
+  inventoryId Int @id @default(autoincrement())
+
+  skuId Int @unique
+  quantity Int
+  reservedQuantity Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sku SKU @relation(fields: [skuId], references: [skuId])
+}
+
+model Order {
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  subtotal         Float    @default(0)
+  discountAmount   Float    @default(0)
+  couponCode       String?
+  couponId         Int?
+  total            Float
+  status           String   @default("pending")
+  isBulkOrder      Boolean  @default(false)
+  bulkReason       String?
+  shippingLine1    String
+  shippingLine2    String?
+  shippingCity     String
+  shippingState    String
+  shippingPincode  String
+  shippingCountry  String   @default("India")
+  shippingPhone    String?
+  billingSameAsShipping Boolean @default(true)
+  billingLine1     String?
+  billingLine2     String?
+  billingCity      String?
+  billingState     String?
+  billingPincode   String?
+  billingCountry   String?
+  billingPhone     String?
+  createdAt        DateTime @default(now())
+  deliveredAt      DateTime?
+  cancelledAt      DateTime?
+  returnType       String?
+  returnRequestedAt DateTime?
+  returnReason     String?
+  returnStatus     String?
+
+  user       User        @relation(fields: [userId], references: [id])
+  orderItems OrderItem[]
+  reviews    ProductReview[]
+  coupon     Coupon?     @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponRedemption CouponRedemption?
+}
+
+model OrderItem {
+  id        Int   @id @default(autoincrement())
+  orderId   Int
+  skuId     Int
+  quantity  Int
+  unitPrice Float
+
+  order Order @relation(fields: [orderId], references: [id])
+  sku   SKU   @relation(fields: [skuId], references: [skuId])
+}
+
+model Cart {
+  id        Int       @id @default(autoincrement())
+  sessionId String?  @unique
+  userId    Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User?      @relation(fields: [userId], references: [id])
+  cartItems  CartItem[]
+}
+
+model CartItem {
+  id       Int @id @default(autoincrement())
+  cartId   Int
+  skuId    Int
+  quantity Int @default(1)
+
+  cart Cart @relation(fields: [cartId], references: [id])
+  sku  SKU  @relation(fields: [skuId], references: [skuId])
+}
+
+model ProductReview {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  orderId   Int
+  rating    Int
+  comment   String?  @db.Text
+  anonymous Boolean  @default(false)
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  images  ProductReviewImage[]
+
+  @@unique([userId, productId, orderId])
+  @@index([productId, status])
+}
+
+model ProductReviewImage {
+  id        Int    @id @default(autoincrement())
+  reviewId  Int
+  imageUrl  String
+  sortOrder Int    @default(0)
+
+  review ProductReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
+
+model SearchEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  sessionId String?
+  query     String
+  productId Int?
+  createdAt DateTime @default(now())
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([query])
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
+}
+
+model ProductViewEvent {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  sessionId  String?
+  productId  Int
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  user    User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
+}
+
+model Campaign {
+  id        Int      @id @default(autoincrement())
+  name      String   @default("")
+  description String?
+  placement String   // "PRIMARY_BANNER" | "TOP_HEADER"
+  // URL-safe identifier auto-generated from name + id (e.g. "summer-sale-7").
+  // Used to build a readable, unique campaign URL like /campaigns/{slug}.
+  slug      String?  @unique
+  imageUrl  String?
+  targetUrl String?  // e.g. "/campaigns/summer-sale-7"
+  criteria  Json?
+  active    Boolean  @default(false)
+  sortOrder Int      @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([placement, active, sortOrder])
+}
+
+model AdminRole {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  permissions String[]
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+}
+
+model Inquiry {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  subject     String
+  messageHtml String   @db.Text
+  status      String   @default("OPEN") // OPEN | RESPONDED | CLOSED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images  InquiryImage[]
+  replies InquiryReply[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model InquiryImage {
+  id        Int    @id @default(autoincrement())
+  inquiryId Int
+  imageUrl  String
+  sortOrder Int    @default(0)
+
+  inquiry Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+}
+
+model InquiryReply {
+  id          Int      @id @default(autoincrement())
+  inquiryId   Int
+  adminUserId Int?
+  messageHtml String   @db.Text
+  createdAt   DateTime @default(now())
+
+  inquiry   Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  adminUser User?   @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([inquiryId, createdAt])
+}
+
+model CustomizationRequest {
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  productId        Int
+  skuId            Int?
+
+  colorId          Int?
+  customColorName  String?
+
+  modelNotes       String?
+  measurements     Json?
+  notes            String?  @db.Text
+
+  status           String   @default("PENDING") // PENDING | IN_REVIEW | QUOTED | APPROVED | REJECTED | COMPLETED
+  quotedPrice      Float?
+  leadTimeDays     Int?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  sku     SKU?    @relation(fields: [skuId], references: [skuId], onDelete: SetNull)
+  color   Color?  @relation(fields: [colorId], references: [colorId], onDelete: SetNull)
+
+  images  CustomizationImage[]
+  replies CustomizationReply[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([productId])
+}
+
+model CustomizationImage {
+  id        Int    @id @default(autoincrement())
+  requestId Int
+  imageUrl  String
+  sortOrder Int    @default(0)
+
+  request CustomizationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+}
+
+model CustomizationReply {
+  id           Int      @id @default(autoincrement())
+  requestId    Int
+  adminUserId  Int?
+  messageHtml  String   @db.Text
+  statusUpdate String?
+  quotedPrice  Float?
+  leadTimeDays Int?
+  createdAt    DateTime @default(now())
+
+  request   CustomizationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  adminUser User?                @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([requestId, createdAt])
+}
+
+model ChatSession {
+  id               String   @id @default(cuid())
+  channel          String   // web | whatsapp | sms | voice
+  status           String   @default("bot") // bot | agent | closed
+  userId           Int?
+  phone            String?
+  assignedAdminId  Int?
+  lastPreview      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user            User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedAdmin   User?         @relation("AssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  messages        ChatMessage[]
+
+  @@index([phone])
+  @@index([userId])
+  @@index([status, updatedAt])
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  sessionId String
+  role      String   // user | bot | agent
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}
+
+model Coupon {
+  id               Int      @id @default(autoincrement())
+  name             String
+  code             String   @unique
+  type             String   // percentage | flat
+  value            Float
+  minOrder         Float    @default(0)
+  usageLimit       Int?
+  usedCount        Int      @default(0)
+  expiry           DateTime?
+  active           Boolean  @default(true)
+  oncePerUser      Boolean  @default(true)
+  excludeBulkOrders Boolean @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  orders       Order[]
+  redemptions  CouponRedemption[]
+}
+
+model CouponRedemption {
+  id        Int      @id @default(autoincrement())
+  couponId  Int
+  userId    Int
+  orderId   Int      @unique
+  amount    Float
+  createdAt DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, userId])
+}
