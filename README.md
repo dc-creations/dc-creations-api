@@ -40,7 +40,7 @@ CREATE DATABASE dc_creations;
 Create a `.env` file in the project root with the following values:
 
 ```env
-PORT=5000
+PORT=8000
 DATABASE_URL="postgresql://postgres:yourpassword@localhost:5432/dc_creations?schema=public"
 ```
 
@@ -98,7 +98,7 @@ For production:
 npm start
 ```
 
-The server listens on port `5000` by default unless you change `PORT` in the `.env` file.
+The server listens on port `8000` by default unless you change `PORT` in the `.env` file.
 
 ## Useful scripts
 
